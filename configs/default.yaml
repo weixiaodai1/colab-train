@@ -2,20 +2,22 @@ seed: 42
 device: "auto" # "auto", "cuda", "mps", or "cpu"
 
 data:
-  num_samples: 2000
-  input_dim: 64
+  dataset: "cifar10"
+  data_dir: "./data"
   num_classes: 10
-  val_split: 0.2
   num_workers: 2
 
 model:
-  hidden_dim: 128
-  dropout: 0.1
+  arch: "resnet18" # "resnet18", "resnet34", or "resnet50"
+  pretrained: false
+  cifar_stem: true # Use 3x3 stride-1 stem for 32x32 images when pretrained=false
 
 train:
-  epochs: 10
-  batch_size: 64
-  lr: 0.001
-  weight_decay: 0.0001
+  epochs: 20
+  batch_size: 128
+  lr: 0.1
+  momentum: 0.9
+  weight_decay: 0.0005
+  use_amp: true
   save_dir: "checkpoints"
   log_dir: "runs"

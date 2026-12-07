@@ -30,3 +30,8 @@ def save_checkpoint(state: dict, save_dir: str, filename: str = "best.pt") -> st
     path = os.path.join(save_dir, filename)
     torch.save(state, path)
     return path
+
+
+def load_checkpoint(path: str, device: torch.device) -> dict:
+    """Load checkpoint from disk onto target device."""
+    return torch.load(path, map_location=device, weights_only=False)
