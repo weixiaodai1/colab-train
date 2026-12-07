@@ -1,0 +1,21 @@
+seed: 42
+device: "auto" # "auto", "cuda", "mps", or "cpu"
+
+data:
+  num_samples: 2000
+  input_dim: 64
+  num_classes: 10
+  val_split: 0.2
+  num_workers: 2
+
+model:
+  hidden_dim: 128
+  dropout: 0.1
+
+train:
+  epochs: 10
+  batch_size: 64
+  lr: 0.001
+  weight_decay: 0.0001
+  save_dir: "checkpoints"
+  log_dir: "runs"
