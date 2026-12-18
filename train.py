@@ -84,10 +84,31 @@ def build_dataloaders(cfg: dict, pin_memory: bool) -> tuple[DataLoader, DataLoad
     return train_loader, val_loader
 
 
-def make_grad_scaler(enabled: bool):
+class _NoOpGradScaler:
+    """Minimal GradScaler fallback when AMP is disabled (e.g. CPU/MPS)."""
+
+    def scale(self, loss: torch.Tensor) -> torch.Tensor:
+        return loss
+
+    def step(self, optimizer: torch.optim.Optimizer) -> None:
+        optimizer.step()
+
+    def update(self) -> None:
+        pass
+
+    def state_dict(self) -> dict:
+        return {}
+
+    def load_state_dict(self, state_dict: dict) -> None:
+        pass
+
+
+def make_grad_scaler(device: torch.device, enabled: bool):
+    if not enabled:
+        return _NoOpGradScaler()
     if hasattr(torch.amp, "GradScaler"):
-        return torch.amp.GradScaler("cuda", enabled=enabled)
-    return torch.cuda.amp.GradScaler(enabled=enabled)
+        return torch.amp.GradScaler(device.type, enabled=True)
+    return torch.cuda.amp.GradScaler(enabled=True)
 
 
 def autocast_context(device: torch.device, enabled: bool):
@@ -148,7 +169,7 @@ def main() -> None:
         weight_decay=train_cfg.get("weight_decay", 5e-4),
     )
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
-    scaler = make_grad_scaler(use_amp)
+    scaler = make_grad_scaler(device, use_amp)
 
     start_epoch = 1
     best_val_acc = 0.0
@@ -159,6 +180,8 @@ def main() -> None:
             optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         if "scheduler_state_dict" in ckpt:
             scheduler.load_state_dict(ckpt["scheduler_state_dict"])
+            if scheduler.T_max != epochs:
+                scheduler.T_max = epochs
         if "scaler_state_dict" in ckpt and use_amp:
             scaler.load_state_dict(ckpt["scaler_state_dict"])
         start_epoch = ckpt.get("epoch", 0) + 1
